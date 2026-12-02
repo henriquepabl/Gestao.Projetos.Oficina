@@ -30,20 +30,28 @@ export const celula = "px-4 py-3 align-top";
 export function useCarregar<T>(buscar: () => Promise<T>, deps: unknown[]) {
   const [dados, setDados] = useState<T | null>(null);
   const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [inicializado, setInicializado] = useState(false);
   const [versao, setVersao] = useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const buscarMemo = useCallback(buscar, deps);
   useEffect(() => {
     let ativo = true;
     setErro("");
+    setCarregando(true);
     buscarMemo()
       .then((resultado) => ativo && setDados(resultado))
-      .catch((error: Error) => ativo && setErro(error.message));
+      .catch((error: Error) => ativo && setErro(error.message))
+      .finally(() => {
+        if (!ativo) return;
+        setCarregando(false);
+        setInicializado(true);
+      });
     return () => {
       ativo = false;
     };
   }, [buscarMemo, versao]);
-  return { dados, erro, recarregar: () => setVersao((v) => v + 1) };
+  return { dados, erro, carregando, inicializado, recarregar: () => setVersao((v) => v + 1) };
 }
 
 /** Executa uma ação (POST/PATCH) controlando "enviando" e a mensagem de erro. */
