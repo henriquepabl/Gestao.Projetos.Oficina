@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Aviso, Campo, Cartao, Pagina, Status, Tabela } from "../components/ui";
+import { Aviso, Campo, Carregando, Cartao, Pagina, Status, Tabela } from "../components/ui";
 import { celula, data, dataHora, estilo, lerForm, moeda, rotulo, useAcao, useCarregar } from "../lib/util";
 import { api, authSession } from "../services/auth";
 import type { Peca } from "./Estoque";
@@ -71,7 +71,7 @@ export function OrdensServico() {
         </select>
       </Campo>
       <Aviso mensagem={lista.erro} />
-      <Tabela colunas={["OS", ...(ehCliente ? [] : ["Cliente"]), "Veículo", "Mecânico", "Aberta em", "Situação", "Total", "Pagamento", ""]} vazio="Nenhuma ordem de serviço.">
+      <Tabela colunas={["OS", ...(ehCliente ? [] : ["Cliente"]), "Veículo", "Mecânico", "Aberta em", "Situação", "Total", "Pagamento", ""]} vazio={lista.carregando ? "Carregando ordens de serviço..." : "Nenhuma ordem de serviço."}>
         {(lista.dados ?? []).map((os) => (
           <tr key={os.id}>
             <td className={celula}><Link className={estilo.link} to={`/ordens-servico/${os.id}`}>#{os.id}</Link></td>
@@ -99,6 +99,7 @@ export function OrdemServico() {
   const acao = useAcao();
   const { confirmar, dialogo } = useConfirmar();
   const d = os.dados;
+  const carregandoInicial = !os.inicializado || !equipe.inicializado || !pecas.inicializado;
 
   async function enviar(executar: () => Promise<unknown>, form?: HTMLFormElement) {
     if (await acao.executar(executar)) {
@@ -138,6 +139,7 @@ export function OrdemServico() {
     if (ok) enviar(() => api.patch(`pagamentos/${p.id}`, { status: "cancelado" }));
   }
 
+  if (carregandoInicial) return <Carregando mensagem={`Carregando OS #${id}...`} />;
   if (!d) return <Pagina titulo={`OS #${id}`}><Aviso mensagem={os.erro} /></Pagina>;
   const emAberto = ["aberta", "em_execucao", "aguardando_peca"].includes(d.status);
   // valor ainda sem nenhum lançamento (pago ou pendente)
@@ -147,7 +149,7 @@ export function OrdemServico() {
     <Pagina titulo={`Ordem de serviço #${d.id}`} descricao={`${d.marca} ${d.modelo} · ${d.placa}${ehCliente ? "" : ` · ${d.cliente_nome} (${d.cliente_telefone})`}`} acoes={<Status valor={d.status} />}>
       {dialogo}
       <Cartao><Etapas status={d.status} /></Cartao>
-      <Aviso mensagem={acao.erro} />
+      <Aviso mensagem={acao.erro || os.erro || equipe.erro || pecas.erro} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Cartao titulo="Serviço">
           <p className="text-sm"><strong>Problemas:</strong> {d.problemas}</p>

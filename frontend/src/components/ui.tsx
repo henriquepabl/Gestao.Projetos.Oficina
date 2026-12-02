@@ -52,6 +52,17 @@ export function Aviso({ mensagem, tipo = "erro" }: { mensagem: string; tipo?: "e
   return <div role={tipo === "erro" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${cor}`}>{mensagem}</div>;
 }
 
+export function Carregando({ mensagem = "Carregando..." }: { mensagem?: string }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-[2px]" role="status" aria-live="polite">
+      <div className="flex items-center gap-3 rounded-xl bg-white px-6 py-5 shadow-xl">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" aria-hidden="true" />
+        <span className="text-sm font-medium text-slate-700">{mensagem}</span>
+      </div>
+    </div>
+  );
+}
+
 export function Tabela({ colunas, vazio = "Nenhum registro encontrado.", children }: { colunas: string[]; vazio?: string; children: ReactNode[] }) {
   return (
     <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
